@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.angular/
+*.zip
+target/
+.mvn/
+*.log
+.DS_Store

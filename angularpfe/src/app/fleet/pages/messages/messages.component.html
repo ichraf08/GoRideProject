@@ -1,0 +1,194 @@
+<div class="messages-container" [class.chat-open]="!!selectedConversation">
+  <!-- Colonne Gauche : Liste des Conversations -->
+  <div class="conversations-sidebar">
+    <div class="sidebar-header">
+      <div class="header-title-row">
+        <h3>Messages</h3>
+      </div>
+      <div class="search-wrapper">
+        <span class="ion-ios-search search-icon"></span>
+        <input 
+          type="text" 
+          placeholder="Rechercher..." 
+          [(ngModel)]="searchTerm"
+          class="search-input"
+        >
+      </div>
+
+      <!-- Filtres de Conversations -->
+      <div class="filters-bar">
+        <button [class.active]="selectedFilter === 'ALL'" (click)="setFilter('ALL')">Toutes</button>
+        <button [class.active]="selectedFilter === 'RENTAL_CLIENT'" (click)="setFilter('RENTAL_CLIENT')">Locataires</button>
+        <button [class.active]="selectedFilter === 'DRIVER_RENTAL'" (click)="setFilter('DRIVER_RENTAL')">Chauffeurs</button>
+        <button [class.active]="selectedFilter === 'SUPPORT'" (click)="setFilter('SUPPORT')">Support</button>
+        <button [class.active]="selectedFilter === 'UNREAD'" (click)="setFilter('UNREAD')">Non lues</button>
+      </div>
+    </div>
+
+    <div class="conversations-list custom-scrollbar">
+      <div *ngIf="loadingConversations" class="loading-state">
+        <div class="spinner-border text-primary" role="status"></div>
+        <p>Chargement...</p>
+      </div>
+
+      <div *ngIf="errorMessage" class="error-alert">
+        <span class="ion-ios-alert"></span>
+        <p>{{ errorMessage }}</p>
+        <button (click)="loadConversations()" class="btn-retry">Réessayer</button>
+      </div>
+
+      <div *ngIf="!loadingConversations && filteredConversations().length === 0 && !errorMessage" class="empty-state">
+        <span class="ion-ios-chatbubbles"></span>
+        <p class="empty-title">Aucune conversation</p>
+        <p class="empty-subtitle">Vos conversations avec les locataires, chauffeurs et le support apparaîtront ici.</p>
+      </div>
+
+      <div 
+        *ngFor="let conv of filteredConversations()" 
+        class="conversation-item"
+        [class.active]="selectedConversation?.id === conv.id"
+        (click)="selectConversation(conv)"
+      >
+        <div class="avatar-wrapper">
+          <img *ngIf="conv.otherParticipantPhoto" [src]="conv.otherParticipantPhoto" alt="Avatar" class="avatar-img">
+          <div *ngIf="!conv.otherParticipantPhoto" class="avatar-initials" [class.support-avatar]="conv.context === 'SUPPORT'">
+            {{ conv.context === 'SUPPORT' ? 'SU' : getInitials(conv.otherParticipantName) }}
+          </div>
+          <div class="status-indicator online"></div>
+        </div>
+        
+        <div class="conv-info">
+          <div class="conv-header">
+            <span class="participant-name">{{ conv.otherParticipantName }}</span>
+            <span class="conv-time">{{ formatTime(conv.lastMessageTimestamp) }}</span>
+          </div>
+
+          <!-- Context Badge -->
+          <div class="context-badge-row">
+            <span *ngIf="conv.context === 'RENTAL_CLIENT'" class="badge-context locataire">Locataire</span>
+            <span *ngIf="conv.context === 'DRIVER_RENTAL'" class="badge-context chauffeur">Chauffeur</span>
+            <span *ngIf="conv.context === 'SUPPORT'" class="badge-context support">Support GoRide</span>
+          </div>
+
+          <div class="conv-vehicle" *ngIf="conv.vehicleName">
+            <span class="ion-ios-car"></span> {{ conv.vehicleName }}
+          </div>
+          <div class="conv-vehicle" *ngIf="!conv.vehicleName && conv.context === 'DRIVER_RENTAL'">
+            <span class="ion-ios-information-circle-outline"></span> Demande véhicule chauffeur
+          </div>
+          
+          <div class="conv-preview">
+            <p class="last-message">{{ conv.lastMessage || 'Nouvelle conversation' }}</p>
+            <span *ngIf="conv.unreadCount > 0" class="unread-badge">{{ conv.unreadCount }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Colonne Droite : Chat -->
+  <div class="chat-area">
+    <ng-container *ngIf="selectedConversation; else noSelection">
+      <!-- Header Chat -->
+      <div class="chat-header">
+        <div class="selected-user-info">
+          <button class="back-btn" (click)="selectedConversation = undefined">
+            <span class="ion-ios-arrow-back"></span>
+          </button>
+          <div class="avatar-wrapper sm">
+            <img *ngIf="selectedConversation.otherParticipantPhoto" [src]="selectedConversation.otherParticipantPhoto" alt="Avatar" class="avatar-img">
+            <div *ngIf="!selectedConversation.otherParticipantPhoto" class="avatar-initials sm" [class.support-avatar]="selectedConversation.context === 'SUPPORT'">
+              {{ selectedConversation.context === 'SUPPORT' ? 'SU' : getInitials(selectedConversation.otherParticipantName) }}
+            </div>
+          </div>
+          <div class="user-details">
+            <div class="name-badge-row">
+              <h4>{{ selectedConversation.otherParticipantName }}</h4>
+              <span *ngIf="selectedConversation.context === 'RENTAL_CLIENT'" class="badge-context-header locataire">Locataire</span>
+              <span *ngIf="selectedConversation.context === 'DRIVER_RENTAL'" class="badge-context-header chauffeur">Chauffeur</span>
+              <span *ngIf="selectedConversation.context === 'SUPPORT'" class="badge-context-header support">Support GoRide</span>
+            </div>
+            <span *ngIf="!isOtherTyping && selectedConversation.vehicleName" class="status-text">En ligne • {{ selectedConversation.vehicleName }}</span>
+            <span *ngIf="!isOtherTyping && !selectedConversation.vehicleName && selectedConversation.context === 'DRIVER_RENTAL'" class="status-text">En ligne • Demande véhicule chauffeur</span>
+            <span *ngIf="!isOtherTyping && selectedConversation.context === 'SUPPORT'" class="status-text">En ligne • Support & Assistance</span>
+            <span *ngIf="isOtherTyping" class="typing-text">En train d'écrire...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Corps du Chat -->
+      <div class="chat-body custom-scrollbar" #chatBody id="chat-body">
+        <div *ngIf="loadingMessages" class="loading-messages">
+          <div class="spinner-grow text-primary" role="status"></div>
+        </div>
+
+        <ng-container *ngFor="let msg of messages; let i = index">
+          <!-- Séparateur de date -->
+          <div class="date-separator" *ngIf="isNewDay(messages, i)">
+            <span>{{ formatDateSeparator(msg.timestamp) }}</span>
+          </div>
+
+          <div class="message-wrapper" [class.sent]="msg.senderId === currentUser.id">
+            <!-- Avatar du participant -->
+            <div class="message-avatar" *ngIf="msg.senderId !== currentUser.id">
+              <img [src]="selectedConversation?.otherParticipantPhoto || 'https://i.pravatar.cc/150?u=' + msg.senderId" alt="Avatar">
+            </div>
+
+            <div class="message-content">
+              <p>{{ msg.content }}</p>
+              <div class="message-info">
+                <span class="message-time">{{ formatTime(msg.timestamp) }}</span>
+                <span *ngIf="msg.senderId === currentUser.id" class="read-status" [class.read]="msg.isRead">
+                  <span class="ion-ios-checkmark-circle"></span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+        
+        <!-- Indicateur écriture -->
+        <div *ngIf="isOtherTyping" class="message-wrapper">
+          <div class="typing-indicator-bubble">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Chat (Input) -->
+      <div class="chat-footer">
+        <div class="input-wrapper">
+          <input 
+            type="text" 
+            [(ngModel)]="newMessage" 
+            (keyup.enter)="sendMessage()" 
+            (input)="onTyping()"
+            placeholder="Écrivez votre message..."
+            class="message-input"
+          >
+          <button 
+            class="send-btn" 
+            [disabled]="!newMessage.trim() || isSending" 
+            (click)="sendMessage()"
+          >
+            <span *ngIf="!isSending" class="ion-ios-paper-plane"></span>
+            <div *ngIf="isSending" class="spinner-border spinner-border-sm" role="status"></div>
+          </button>
+        </div>
+      </div>
+    </ng-container>
+
+    <ng-template #noSelection>
+      <div class="no-selection-state">
+        <div class="no-selection-content">
+          <div class="illustration-wrapper">
+            <span class="ion-ios-chatbubbles main-icon"></span>
+          </div>
+          <h3>Vos messages</h3>
+          <p>Sélectionnez une conversation pour commencer à discuter avec vos locataires, chauffeurs et le support.</p>
+        </div>
+      </div>
+    </ng-template>
+  </div>
+</div>

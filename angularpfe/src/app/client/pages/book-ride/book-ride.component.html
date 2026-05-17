@@ -1,0 +1,139 @@
+<div class="container py-4">
+  <div class="mb-4">
+    <h2 class="text-primary fw-bold m-0">Explorer les Trajets</h2>
+    <p class="text-secondary">Parcourez les trajets proposés par les chauffeurs (individuels ou collaboratifs).</p>
+  </div>
+
+  <!-- Barre de recherche -->
+  <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-primary bg-opacity-10">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label small text-muted fw-bold">Départ</label>
+        <div class="input-group">
+          <span class="input-group-text bg-white border-0"><i class="ion-md-pin text-success"></i></span>
+          <input type="text" class="form-control border-0" [(ngModel)]="searchDeparture" (ngModelChange)="filterTrips()" placeholder="D'où partez-vous ?">
+        </div>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label small text-muted fw-bold">Destination</label>
+        <div class="input-group">
+          <span class="input-group-text bg-white border-0"><i class="ion-md-pin text-danger"></i></span>
+          <input type="text" class="form-control border-0" [(ngModel)]="searchDestination" (ngModelChange)="filterTrips()" placeholder="Où allez-vous ?">
+        </div>
+      </div>
+      <div class="col-md-2">
+        <button class="btn btn-primary w-100 shadow-sm py-2" (click)="loadAvailableTrips()">
+          <i class="ion-md-refresh me-1"></i> Actualiser
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="isLoading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status"></div>
+  </div>
+
+  <!-- Liste des trajets disponibles -->
+  <div class="row g-4" *ngIf="!isLoading">
+    <div class="col-md-6 col-lg-4" *ngFor="let trip of filteredTrips">
+      <div class="card h-100 border-0 shadow-sm rounded-4 trip-card transition-all">
+        <div class="card-body p-4">
+          <div class="d-flex align-items-center mb-3">
+            <img [src]="trip.driver?.photoUrl || 'assets/images/person_1.jpg'" class="rounded-circle me-3 border" style="width: 45px; height: 45px; object-fit: cover;">
+            <div>
+              <h6 class="fw-bold m-0">{{ trip.driver?.firstName }} {{ trip.driver?.lastName }}</h6>
+              <div class="text-warning small">
+                <i class="ion-md-star"></i> 4.9 <span class="text-muted">(120 trajets)</span>
+              </div>
+            </div>
+            <div class="ms-auto text-end">
+              <h5 class="fw-bold text-primary mb-0">{{ trip.pricePerSeat }} <small class="text-muted fs-6">TND</small></h5>
+              <small class="text-muted">par place</small>
+            </div>
+          </div>
+
+          <div class="trip-route-visual mb-3 position-relative">
+            <div class="d-flex align-items-start mb-2">
+              <div class="dot-start mt-1"></div>
+              <div class="ms-3">
+                <small class="text-muted d-block lh-1">Départ</small>
+                <span class="fw-bold">{{ trip.departure }}</span>
+              </div>
+            </div>
+            <div class="line-route"></div>
+            <div class="d-flex align-items-start">
+              <div class="dot-end mt-1"></div>
+              <div class="ms-3">
+                <small class="text-muted d-block lh-1">Destination</small>
+                <span class="fw-bold">{{ trip.destination }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center bg-light p-2 rounded-3 mb-4">
+            <div class="small"><i class="ion-md-time text-primary me-1"></i> {{ trip.departureTime | date:'HH:mm' }}</div>
+            <div class="small"><i class="ion-md-calendar text-primary me-1"></i> {{ trip.departureTime | date:'dd/MM' }}</div>
+            <div class="small"><i class="ion-md-people text-primary me-1"></i> {{ trip.availableSeats }} places</div>
+          </div>
+
+          <button class="btn btn-primary w-100 rounded-3 py-2 fw-bold shadow-sm" (click)="openBooking(trip)">
+            Réserver maintenant
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="filteredTrips.length === 0" class="col-12 text-center py-5 bg-light rounded-4">
+      <h5 class="text-secondary">Aucun trajet disponible pour le moment.</h5>
+      <p class="text-muted">Essayez d'ajuster vos critères de recherche.</p>
+    </div>
+  </div>
+
+  <!-- Modal de réservation -->
+  <div class="modal fade show d-block" *ngIf="selectedTrip" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow rounded-4">
+        <div class="modal-header border-0 pb-0">
+          <h5 class="modal-title fw-bold">Confirmer votre réservation</h5>
+          <button type="button" class="btn-close" (click)="closeBooking()"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="p-3 bg-light rounded-3 mb-4">
+            <div class="d-flex justify-content-between mb-2">
+              <span class="text-muted">Trajet :</span>
+              <span class="fw-bold">{{ selectedTrip.departure }} → {{ selectedTrip.destination }}</span>
+            </div>
+            <div class="d-flex justify-content-between mb-2">
+              <span class="text-muted">Date :</span>
+              <span class="fw-bold">{{ selectedTrip.departureTime | date:'dd MMMM yyyy à HH:mm' }}</span>
+            </div>
+            <div class="d-flex justify-content-between">
+              <span class="text-muted">Prix unitaire :</span>
+              <span class="fw-bold text-primary">{{ selectedTrip.pricePerSeat }} TND</span>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-bold">Nombre de places</label>
+            <div class="input-group">
+              <button class="btn btn-outline-primary" type="button" (click)="seatsToBook = seatsToBook > 1 ? seatsToBook - 1 : 1">-</button>
+              <input type="number" class="form-control text-center fw-bold" [(ngModel)]="seatsToBook" readonly>
+              <button class="btn btn-outline-primary" type="button" (click)="seatsToBook = seatsToBook < selectedTrip.availableSeats ? seatsToBook + 1 : seatsToBook">+</button>
+            </div>
+            <small class="text-muted mt-1 d-block">{{ selectedTrip.availableSeats }} places disponibles au total.</small>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center border-top pt-3 mb-4">
+            <h5 class="fw-bold m-0">Total à payer</h5>
+            <h4 class="fw-bold text-primary m-0">{{ selectedTrip.pricePerSeat * seatsToBook }} TND</h4>
+          </div>
+
+          <button class="btn btn-primary w-100 py-2 rounded-3 fw-bold shadow" (click)="confirmBooking()" [disabled]="isBooking">
+            <span *ngIf="isBooking" class="spinner-border spinner-border-sm me-2"></span>
+            Confirmer la réservation
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,289 @@
+<div class="payments-page animate__animated animate__fadeIn">
+  <!-- Header -->
+  <header class="page-header mb-4">
+    <div>
+      <h1 class="fw-bold text-dark">Paiements</h1>
+      <p class="text-muted">Suivez vos paiements, remboursements, reçus et avantages GoRide.</p>
+    </div>
+  </header>
+
+  <!-- Financial Summary Grid -->
+  <div class="stats-grid mb-4">
+    <div class="stat-card">
+      <div class="stat-icon bg-soft-primary text-primary"><i class="ion-md-wallet"></i></div>
+      <div class="stat-info">
+        <span class="label">Total dépensé</span>
+        <h3 class="value">{{ totalSpent | number:'1.2-2' }} DT</h3>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon bg-soft-success text-success"><i class="ion-md-checkmark-circle"></i></div>
+      <div class="stat-info">
+        <span class="label">Paiements effectués</span>
+        <h3 class="value">{{ totalPayments }}</h3>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon bg-soft-info text-info"><i class="ion-md-refresh"></i></div>
+      <div class="stat-info">
+        <span class="label">Remboursements</span>
+        <h3 class="value">{{ totalRefunds | number:'1.2-2' }} DT</h3>
+      </div>
+    </div>
+    <div class="stat-card wallet-highlight">
+      <div class="stat-icon bg-primary text-white shadow"><i class="ion-md-card"></i></div>
+      <div class="stat-info">
+        <span class="label text-white-50">Solde GoRide</span>
+        <h3 class="value text-white">{{ walletBalance | number:'1.2-2' }} DT</h3>
+      </div>
+    </div>
+  </div>
+
+  <!-- GoRide Wallet & Benefits Card -->
+  <div class="wallet-benefits-card p-4 mb-4 shadow-sm border-0 rounded-4">
+    <div class="row align-items-center">
+      <div class="col-md-3 border-end">
+        <div class="d-flex align-items-center mb-2">
+          <i class="ion-md-trophy text-warning fs-3 me-2"></i>
+          <span class="fw-bold text-dark">Points Fidélité</span>
+        </div>
+        <h2 class="fw-bold text-primary mb-0">{{ loyaltyPoints }} pts</h2>
+        <p class="text-muted small mb-0">Statut: Membre Gold</p>
+      </div>
+      <div class="col-md-3 border-end text-center">
+        <div class="d-flex align-items-center justify-content-center mb-2">
+          <i class="ion-md-pricetags text-success fs-3 me-2"></i>
+          <span class="fw-bold text-dark">Coupons</span>
+        </div>
+        <h2 class="fw-bold text-success mb-0">{{ couponsAvailable }}</h2>
+        <p class="text-muted small mb-0">Disponibles</p>
+      </div>
+      <div class="col-md-6 d-flex justify-content-center gap-3">
+        <button class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow" (click)="showRechargeModal = true">
+          <i class="ion-md-add-circle me-2"></i> Recharger mon solde
+        </button>
+        <button class="btn btn-outline-dark rounded-pill px-4 py-2 fw-bold" (click)="showBenefitsModal = true">
+          <i class="ion-md-gift me-2"></i> Voir mes avantages
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters & Search -->
+  <div class="controls-card p-4 mb-4">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <div class="search-box">
+          <i class="ion-md-search"></i>
+          <input type="text" [(ngModel)]="searchTerm" (input)="applyFilters()" placeholder="Rechercher trajet, montant, chauffeur...">
+        </div>
+      </div>
+      <div class="col-md-2">
+        <select [(ngModel)]="activeTypeFilter" (change)="applyFilters()" class="form-select-custom">
+          <option value="ALL">Tous les types</option>
+          <option value="PAYMENT">Paiements</option>
+          <option value="REFUND">Remboursements</option>
+          <option value="SHARED_RIDE_PAYMENT">Trajets partagés</option>
+          <option value="WALLET_TOPUP">Recharges</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select [(ngModel)]="activeStatusFilter" (change)="applyFilters()" class="form-select-custom">
+          <option value="ALL">Tous les statuts</option>
+          <option value="PAID">Payés</option>
+          <option value="PENDING">En attente</option>
+          <option value="REFUNDED">Remboursés</option>
+          <option value="FAILED">Échoués</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select [(ngModel)]="activeMethodFilter" (change)="applyFilters()" class="form-select-custom">
+          <option value="ALL">Toutes méthodes</option>
+          <option value="Carte bancaire">Carte bancaire</option>
+          <option value="Espèces">Espèces</option>
+          <option value="Solde GoRide">Solde GoRide</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select [(ngModel)]="sortOrder" (change)="applyFilters()" class="form-select-custom">
+          <option value="RECENT">Plus récents</option>
+          <option value="OLDEST">Plus anciens</option>
+          <option value="AMOUNT_ASC">Montant croissant</option>
+          <option value="AMOUNT_DESC">Montant décroissant</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Transactions List -->
+  <div class="transactions-list">
+    <div class="transaction-card animate__animated animate__fadeInUp" 
+         *ngFor="let t of filteredTransactions">
+      <div class="t-icon-box" [ngClass]="t.type.toLowerCase()">
+        <i [class]="getIcon(t.type)"></i>
+      </div>
+      
+      <div class="t-content">
+        <div class="d-flex justify-content-between align-items-start mb-1">
+          <div>
+            <h5 class="fw-bold mb-0">{{ t.title }}</h5>
+            <p class="text-muted small mb-0">{{ t.description }}</p>
+          </div>
+          <div class="text-end">
+            <h5 class="fw-bold mb-0" [class.text-danger]="t.type === 'PAYMENT' || t.type === 'SHARED_RIDE_PAYMENT'" 
+                                     [class.text-success]="t.type === 'REFUND' || t.type === 'WALLET_TOPUP'">
+              {{ (t.type === 'REFUND' || t.type === 'WALLET_TOPUP' ? '+' : '-') }} {{ t.amount | number:'1.2-2' }} DT
+            </h5>
+            <span class="text-muted x-small">{{ t.date | date:'dd MMM yyyy, HH:mm' }}</span>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mt-3">
+          <div class="d-flex gap-2 align-items-center">
+            <span class="badge-method">{{ t.method }}</span>
+            <span class="badge-status" [ngClass]="t.status.toLowerCase()">{{ getStatusLabel(t.status) }}</span>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-outline-primary rounded-pill px-3" (click)="openDetails(t)">Détails</button>
+            <button class="btn btn-sm btn-primary rounded-pill px-3" *ngIf="t.status === 'PAID'" (click)="openReceipt(t)">Reçu</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="empty-state p-5 text-center" *ngIf="filteredTransactions.length === 0">
+      <div class="empty-icon-glow mb-4">
+        <i class="ion-md-cash"></i>
+      </div>
+      <h4 class="fw-bold">Aucune transaction</h4>
+      <p class="text-muted">Vous n'avez pas encore effectué de transactions.</p>
+    </div>
+  </div>
+
+  <!-- Modals -->
+  <!-- Transaction Details Modal -->
+  <div class="modal-overlay" *ngIf="showDetailsModal" (click)="showDetailsModal = false">
+    <div class="modal-card-premium animate__animated animate__zoomIn" (click)="$event.stopPropagation()">
+      <div class="modal-header-p p-4 border-bottom">
+        <h5 class="fw-bold mb-0">Détails de la transaction</h5>
+        <button class="btn-close-custom" (click)="showDetailsModal = false">&times;</button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="info-grid row g-3">
+          <div class="col-6"><label class="text-muted small d-block">TYPE</label><span class="fw-bold">{{ selectedTransaction?.type }}</span></div>
+          <div class="col-6"><label class="text-muted small d-block">STATUT</label><span class="badge-status" [ngClass]="selectedTransaction?.status?.toLowerCase() || ''">{{ getStatusLabel(selectedTransaction?.status || '') }}</span></div>
+          <div class="col-12"><label class="text-muted small d-block">DESCRIPTION</label><span class="fw-bold">{{ selectedTransaction?.description }}</span></div>
+          <div class="col-6" *ngIf="selectedTransaction?.route"><label class="text-muted small d-block">TRAJET</label><span class="fw-bold">{{ selectedTransaction?.route }}</span></div>
+          <div class="col-6" *ngIf="selectedTransaction?.driverName"><label class="text-muted small d-block">CHAUFFEUR</label><span class="fw-bold">{{ selectedTransaction?.driverName }}</span></div>
+          <div class="col-6"><label class="text-muted small d-block">MONTANT</label><h4 class="fw-bold text-primary mb-0">{{ selectedTransaction?.amount }} DT</h4></div>
+          <div class="col-6"><label class="text-muted small d-block">MÉTHODE</label><span class="fw-bold">{{ selectedTransaction?.method }}</span></div>
+          <div class="col-6"><label class="text-muted small d-block">DATE</label><span class="fw-bold">{{ selectedTransaction?.date | date:'dd/MM/yyyy HH:mm' }}</span></div>
+          <div class="col-6"><label class="text-muted small d-block">N° REÇU</label><span class="fw-bold">{{ selectedTransaction?.receiptNumber }}</span></div>
+        </div>
+        <button class="btn btn-primary w-100 mt-4 py-3 rounded-pill fw-bold" (click)="showDetailsModal = false">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Receipt Modal -->
+  <div class="modal-overlay" *ngIf="showReceiptModal" (click)="showReceiptModal = false">
+    <div class="modal-card-receipt animate__animated animate__slideInUp" (click)="$event.stopPropagation()">
+      <div class="receipt-container p-5 bg-white text-center">
+        <div class="receipt-logo mb-4">
+          <h2 class="fw-bold text-primary">GoRide</h2>
+          <span class="text-muted small">REÇU OFFICIEL</span>
+        </div>
+        
+        <div class="receipt-divider my-4"></div>
+        
+        <div class="receipt-details text-start">
+          <div class="d-flex justify-content-between mb-2"><span>N° Reçu:</span><span class="fw-bold">{{ selectedTransaction?.receiptNumber }}</span></div>
+          <div class="d-flex justify-content-between mb-2"><span>Date:</span><span class="fw-bold">{{ selectedTransaction?.date | date:'dd/MM/yyyy' }}</span></div>
+          <div class="d-flex justify-content-between mb-2"><span>Passager:</span><span class="fw-bold">{{ userName }}</span></div>
+          <div class="d-flex justify-content-between mb-2" *ngIf="selectedTransaction?.route"><span>Trajet:</span><span class="fw-bold text-end">{{ selectedTransaction?.route }}</span></div>
+          <div class="d-flex justify-content-between mb-2" *ngIf="selectedTransaction?.driverName"><span>Chauffeur:</span><span class="fw-bold">{{ selectedTransaction?.driverName }}</span></div>
+          
+          <div class="receipt-divider my-4"></div>
+          
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4 class="mb-0">TOTAL PAYÉ</h4>
+            <h3 class="mb-0 fw-bold text-primary">{{ selectedTransaction?.amount }} DT</h3>
+          </div>
+          
+          <div class="p-3 bg-light rounded-3 text-center">
+            <span class="text-muted small">Méthode de paiement: <strong>{{ selectedTransaction?.method }}</strong></span>
+          </div>
+        </div>
+
+        <div class="receipt-actions d-flex gap-2 mt-5">
+          <button class="btn btn-outline-dark flex-grow-1" (click)="printReceipt()"><i class="ion-md-print me-2"></i>Imprimer</button>
+          <button class="btn btn-primary flex-grow-1" (click)="downloadReceipt()"><i class="ion-md-download me-2"></i>PDF</button>
+        </div>
+        <button class="btn btn-link text-muted mt-3" (click)="showReceiptModal = false">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recharge Modal -->
+  <div class="modal-overlay" *ngIf="showRechargeModal" (click)="showRechargeModal = false">
+    <div class="modal-card-premium animate__animated animate__zoomIn" (click)="$event.stopPropagation()">
+      <div class="p-4 border-bottom"><h5 class="fw-bold mb-0">Recharger mon solde GoRide</h5></div>
+      <div class="p-4">
+        <label class="form-label fw-bold">Montant à recharger (DT)</label>
+        <input type="number" [(ngModel)]="rechargeAmount" class="form-control form-control-lg rounded-4 mb-3" placeholder="Ex: 20">
+        
+        <label class="form-label fw-bold">Méthode de paiement</label>
+        <select [(ngModel)]="rechargeMethod" class="form-select form-select-lg rounded-4 mb-4">
+          <option value="Carte bancaire">Carte bancaire</option>
+          <option value="Virement">Virement</option>
+          <option value="Coupon Recharge">Coupon Recharge</option>
+        </select>
+        
+        <div class="d-flex gap-3">
+          <button class="btn btn-light flex-grow-1 py-3 rounded-pill fw-bold" (click)="showRechargeModal = false">Annuler</button>
+          <button class="btn btn-primary flex-grow-1 py-3 rounded-pill fw-bold" [disabled]="rechargeAmount <= 0" (click)="confirmRecharge()">Confirmer la recharge</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Benefits Modal -->
+  <div class="modal-overlay" *ngIf="showBenefitsModal" (click)="showBenefitsModal = false">
+    <div class="modal-card-premium animate__animated animate__zoomIn" (click)="$event.stopPropagation()">
+      <div class="p-4 border-bottom d-flex justify-content-between align-items-center">
+        <h5 class="fw-bold mb-0">Mes avantages GoRide</h5>
+        <button class="btn-close-custom" (click)="showBenefitsModal = false">&times;</button>
+      </div>
+      <div class="p-4">
+        <div class="benefit-item d-flex align-items-center p-3 mb-3 bg-light rounded-4">
+          <i class="ion-md-pricetags text-success fs-3 me-3"></i>
+          <div>
+            <h6 class="fw-bold mb-0">{{ couponsAvailable }} Coupons disponibles</h6>
+            <span class="text-muted small">-20% sur votre prochaine course</span>
+          </div>
+        </div>
+        <div class="benefit-item d-flex align-items-center p-3 mb-3 bg-light rounded-4">
+          <i class="ion-md-trophy text-warning fs-3 me-3"></i>
+          <div>
+            <h6 class="fw-bold mb-0">{{ loyaltyPoints }} Points Fidélité</h6>
+            <span class="text-muted small">Échangeables contre des courses gratuites</span>
+          </div>
+        </div>
+        <div class="benefit-item d-flex align-items-center p-3 mb-3 bg-light rounded-4">
+          <i class="ion-md-people text-info fs-3 me-3"></i>
+          <div>
+            <h6 class="fw-bold mb-0">Réductions Collaboratives</h6>
+            <span class="text-muted small">-50% sur les trajets partagés réservés</span>
+          </div>
+        </div>
+        <div class="benefit-item d-flex align-items-center p-3 bg-soft-primary rounded-4">
+          <i class="ion-md-card text-primary fs-3 me-3"></i>
+          <div>
+            <h6 class="fw-bold mb-0">Carte GoRide Gold</h6>
+            <span class="text-white bg-primary rounded-pill px-2 x-small">ACTIVE</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

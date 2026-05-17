@@ -1,0 +1,333 @@
+<div class="admin-profile animate__animated animate__fadeIn">
+  
+  <!-- Toast Notification -->
+  <div *ngIf="toast.type" class="toast-custom animate__animated animate__slideInRight" [class.success]="toast.type === 'success'" [class.error]="toast.type === 'error'">
+    <span class="ion-ios-checkmark-circle me-2" *ngIf="toast.type === 'success'"></span>
+    <span class="ion-ios-alert me-2" *ngIf="toast.type === 'error'"></span>
+    {{ toast.message }}
+  </div>
+
+  <!-- Header Profile -->
+  <div class="profile-header bg-white shadow-sm rounded-4 p-4 mb-4">
+    <div class="d-flex align-items-center gap-4">
+      <div class="avatar-wrapper position-relative">
+        <div class="avatar bg-primary text-white d-flex align-items-center justify-content-center rounded-circle shadow" style="width: 100px; height: 100px; font-size: 2.5rem; font-weight: 700;">
+          {{ profile.firstName?.charAt(0) }}{{ profile.lastName?.charAt(0) }}
+        </div>
+        <div class="status-badge bg-success border border-white border-2 rounded-circle position-absolute" style="width: 20px; height: 20px; bottom: 5px; right: 5px;"></div>
+      </div>
+      <div class="profile-meta flex-grow-1">
+        <h3 class="fw-bold text-dark mb-1">{{ profile.firstName }} {{ profile.lastName }} <span class="badge bg-primary-soft text-primary rounded-pill small ms-2 px-3 py-1" style="font-size: 0.7rem;">{{ profile.status }}</span></h3>
+        <p class="text-muted mb-2"><span class="ion-ios-mail me-2"></span>{{ profile.email }}</p>
+        <div class="d-flex gap-2">
+          <span class="badge bg-dark rounded-pill px-3 py-2 small fw-bold"><span class="ion-ios-lock me-1"></span>{{ profile.role }}</span>
+        </div>
+      </div>
+      <div>
+        <button class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm" (click)="openEditModal()">
+          <span class="ion-ios-create me-2"></span>Modifier le profil
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs Navigation (Horizontal) -->
+  <div class="profile-tabs-wrapper bg-white shadow-sm rounded-top-4 overflow-hidden border-bottom">
+    <div class="tabs-container d-flex overflow-auto">
+      <button class="tab-item border-0 transition-all" [class.active]="activeTab === 'informations'" (click)="activeTab = 'informations'">
+        <span class="ion-ios-contact me-2"></span>Informations
+      </button>
+      <button class="tab-item border-0 transition-all" [class.active]="activeTab === 'security'" (click)="activeTab = 'security'">
+        <span class="ion-ios-finger-print me-2"></span>Sécurité
+      </button>
+      <button class="tab-item border-0 transition-all" [class.active]="activeTab === 'notifications'" (click)="activeTab = 'notifications'">
+        <span class="ion-ios-notifications me-2"></span>Notifications
+      </button>
+      <button class="tab-item border-0 transition-all" [class.active]="activeTab === 'preferences'" (click)="activeTab = 'preferences'">
+        <span class="ion-ios-options me-2"></span>Préférences
+      </button>
+      <button class="tab-item border-0 transition-all" [class.active]="activeTab === 'activity'" (click)="activeTab = 'activity'">
+        <span class="ion-ios-list me-2"></span>Journal d'activité
+      </button>
+    </div>
+  </div>
+
+  <!-- Tabs Content -->
+  <div class="tab-content bg-white shadow-sm rounded-bottom-4 p-4 min-vh-50 border-top-0">
+    
+    <!-- Informations Tab -->
+    <div *ngIf="activeTab === 'informations'" class="animate__animated animate__fadeIn">
+      <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
+        <h5 class="fw-bold text-dark mb-0">Informations personnelles</h5>
+        <button class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold" (click)="openEditModal()">Modifier</button>
+      </div>
+      <div class="row g-4">
+        <div class="col-md-6" *ngFor="let field of [{l:'Prénom', v:profile.firstName}, {l:'Nom', v:profile.lastName}, {l:'Email', v:profile.email}, {l:'Téléphone', v:profile.phone}, {l:'Ville principale', v:profile.city}, {l:'Adresse', v:profile.address}, {l:'Pays', v:profile.country}, {l:'Langue', v:profile.language}, {l:'Rôle', v:profile.role}, {l:'Statut compte', v:profile.status}]">
+          <label class="text-muted tiny fw-bold text-uppercase d-block mb-1">{{ field.l }}</label>
+          <div class="p-3 bg-light rounded-3 fw-bold text-dark">{{ field.v }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Security Tab -->
+    <div *ngIf="activeTab === 'security'" class="animate__animated animate__fadeIn">
+      <h5 class="fw-bold text-dark border-bottom pb-3 mb-4">Sécurité du compte</h5>
+      <div class="row g-4">
+        <div class="col-md-6">
+          <div class="security-card p-4 border rounded-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="fw-bold mb-0">Mot de passe</h6>
+              <span class="badge bg-success-soft text-success px-3 py-1 rounded-pill small" *ngIf="profile.security.strongPassword">Robuste</span>
+            </div>
+            <p class="small text-muted mb-4">Votre mot de passe est sécurisé. Dernière modification effectuée récemment.</p>
+            <button class="btn btn-outline-primary rounded-pill px-4 fw-bold w-100 shadow-sm" (click)="openPasswordModal()">Changer le mot de passe</button>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="security-card p-4 border rounded-4" [ngClass]="profile.security.twoFactorEnabled ? 'border-success bg-success-soft' : ''">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="fw-bold mb-0">Double Authentification (2FA)</h6>
+              <span class="badge px-3 py-1 rounded-pill small" [ngClass]="profile.security.twoFactorEnabled ? 'bg-success text-white' : 'bg-light text-muted border'">{{ profile.security.twoFactorEnabled ? 'Activée' : 'Désactivée' }}</span>
+            </div>
+            <p class="small text-muted mb-4">Ajoutez une couche de sécurité supplémentaire à votre compte administrateur.</p>
+            <button class="btn rounded-pill px-4 fw-bold w-100 shadow-sm" [ngClass]="profile.security.twoFactorEnabled ? 'btn-success' : 'btn-primary'" (click)="toggle2FA()">
+              {{ profile.security.twoFactorEnabled ? 'Désactiver 2FA' : 'Activer 2FA' }}
+            </button>
+          </div>
+        </div>
+        <div class="col-12 mt-4">
+          <div class="p-3 bg-light rounded-4">
+             <div class="mb-2 d-flex justify-content-between align-items-center">
+                <span class="small fw-bold">Niveau de sécurité : <span class="text-primary">{{ profile.security.securityLevel }}%</span></span>
+                <span class="tiny text-muted">Dernière connexion : {{ profile.security.lastLogin }}</span>
+             </div>
+             <div class="progress rounded-pill mb-3" style="height: 10px;">
+                <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" [style.width.%]="profile.security.securityLevel" [ngClass]="profile.security.securityLevel === 100 ? 'bg-success' : 'bg-primary'"></div>
+             </div>
+             <div class="d-flex justify-content-between align-items-center">
+                <span class="small text-dark fw-bold">{{ profile.security.activeSessions }} session(s) active(s)</span>
+                <button class="btn btn-link btn-sm text-danger text-decoration-none fw-bold" (click)="logoutOtherSessions()">Déconnecter les autres sessions</button>
+             </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notifications Tab -->
+    <div *ngIf="activeTab === 'notifications'" class="animate__animated animate__fadeIn">
+      <h5 class="fw-bold text-dark border-bottom pb-3 mb-4">Paramètres des notifications</h5>
+      <div class="row g-3">
+         <div class="col-12 mb-2"><h6 class="fw-bold text-primary mb-0">Canaux de réception</h6></div>
+         <div class="col-md-4" *ngFor="let c of [{k:'dashboard', l:'Dashboard'}, {k:'email', l:'Email'}, {k:'sms', l:'SMS'}]">
+            <div class="form-check form-switch p-3 border rounded-4 d-flex justify-content-between align-items-center">
+               <label class="form-check-label small fw-bold text-uppercase">{{ c.l }}</label>
+               <input class="form-check-input ms-0 scale-1-2" type="checkbox" [(ngModel)]="profile.notifications[c.k]">
+            </div>
+         </div>
+         <div class="col-12 mt-4 mb-2"><h6 class="fw-bold text-primary mb-0">Alertes plateforme</h6></div>
+         <div class="col-md-6" *ngFor="let a of [{k:'validationAlerts', l:'Nouvelle validation en attente'}, {k:'paymentAlerts', l:'Paiement en attente'}, {k:'invoiceAlerts', l:'Facture en retard'}, {k:'complaintAlerts', l:'Nouvelle réclamation'}, {k:'reportAlerts', l:'Nouveau signalement'}, {k:'supportAlerts', l:'Nouveau ticket support'}, {k:'serviceIssueAlerts', l:'Service problématique'}, {k:'reviewAlerts', l:'Avis signalé'}]">
+            <div class="form-check form-switch p-3 border rounded-4 d-flex justify-content-between align-items-center">
+               <label class="form-check-label small fw-bold">{{ a.l }}</label>
+               <input class="form-check-input ms-0 scale-1-2" type="checkbox" [(ngModel)]="profile.notifications[a.k]">
+            </div>
+         </div>
+      </div>
+      <button class="btn btn-primary rounded-pill px-5 fw-bold mt-5 shadow-sm" (click)="saveNotifications()">Enregistrer notifications</button>
+    </div>
+
+    <!-- Preferences Tab -->
+    <div *ngIf="activeTab === 'preferences'" class="animate__animated animate__fadeIn">
+      <h5 class="fw-bold text-dark border-bottom pb-3 mb-4">Préférences plateforme</h5>
+      <div class="row g-4">
+        <div class="col-md-4">
+          <label class="form-label small fw-bold">Langue interface</label>
+          <select class="form-select rounded-pill shadow-none" [(ngModel)]="profile.preferences.language">
+            <option value="Français">Français</option>
+            <option value="Anglais">Anglais</option>
+            <option value="Arabe">Arabe</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-bold">Thème global</label>
+          <select class="form-select rounded-pill shadow-none" [(ngModel)]="profile.preferences.theme">
+            <option value="Clair">Clair</option>
+            <option value="Sombre">Sombre</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-bold">Devise d'affichage</label>
+          <input type="text" class="form-control rounded-pill shadow-none" [(ngModel)]="profile.preferences.currency">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-bold">Format date</label>
+          <select class="form-select rounded-pill shadow-none" [(ngModel)]="profile.preferences.dateFormat">
+            <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+            <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-bold">Éléments par page</label>
+          <select class="form-select rounded-pill shadow-none" [(ngModel)]="profile.preferences.itemsPerPage">
+            <option [value]="10">10</option>
+            <option [value]="25">25</option>
+            <option [value]="50">50</option>
+          </select>
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+           <div class="form-check form-switch p-3 border rounded-4 w-100 d-flex justify-content-between align-items-center">
+              <label class="form-check-label small fw-bold">Badges sidebar</label>
+              <input class="form-check-input ms-0 scale-1-2" type="checkbox" [(ngModel)]="profile.preferences.showSidebarBadges">
+           </div>
+        </div>
+      </div>
+      <button class="btn btn-primary rounded-pill px-5 fw-bold mt-5 shadow-sm" (click)="savePreferences()">Enregistrer préférences</button>
+    </div>
+
+    <!-- Activity Log Tab -->
+    <div *ngIf="activeTab === 'activity'" class="animate__animated animate__fadeIn">
+      <h5 class="fw-bold text-dark border-bottom pb-3 mb-4">Journal d'activité</h5>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead>
+            <tr class="tiny text-muted text-uppercase">
+              <th>Date</th>
+              <th>Action</th>
+              <th>Module</th>
+              <th>Statut</th>
+              <th class="text-end">Détails</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let act of activityLog" class="pointer" (click)="viewActivityDetails(act)">
+              <td class="small fw-bold">{{ act.createdAt }}</td>
+              <td><span class="small text-dark fw-bold">{{ act.action }}</span></td>
+              <td><span class="badge bg-light text-muted border tiny">{{ act.module }}</span></td>
+              <td><span class="badge rounded-pill tiny px-3 py-1" [ngClass]="act.status === 'Succès' ? 'bg-success-soft text-success' : 'bg-info-soft text-info'">{{ act.status }}</span></td>
+              <td class="text-end">
+                <button class="btn btn-sm btn-icon rounded-circle bg-light border" (click)="viewActivityDetails(act); $event.stopPropagation()">
+                  <span class="ion-ios-eye"></span>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- Edit Profile Modal -->
+<div class="modal-overlay animate__animated animate__fadeIn" *ngIf="showEditModal" (click)="showEditModal = false">
+  <div class="modal-content-wrapper bg-white shadow-lg p-4" style="max-width: 600px; z-index: 10000;" (click)="$event.stopPropagation()">
+    <h5 class="fw-bold text-dark border-bottom pb-3 mb-4">Modifier le profil</h5>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label small fw-bold">Prénom</label>
+        <input type="text" class="form-control rounded-pill shadow-none" [(ngModel)]="editForm.firstName" [class.is-invalid]="editError && !editForm.firstName">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small fw-bold">Nom</label>
+        <input type="text" class="form-control rounded-pill shadow-none" [(ngModel)]="editForm.lastName" [class.is-invalid]="editError && !editForm.lastName">
+      </div>
+      <div class="col-md-12">
+        <label class="form-label small fw-bold">Email</label>
+        <input type="email" class="form-control rounded-pill shadow-none" [(ngModel)]="editForm.email" [class.is-invalid]="editError && (!editForm.email || !editForm.email.includes('@'))">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small fw-bold">Téléphone</label>
+        <input type="text" class="form-control rounded-pill shadow-none" [(ngModel)]="editForm.phone" [class.is-invalid]="editError && !editForm.phone">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small fw-bold">Ville</label>
+        <input type="text" class="form-control rounded-pill shadow-none" [(ngModel)]="editForm.city" [class.is-invalid]="editError && !editForm.city">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small fw-bold">Adresse</label>
+        <input type="text" class="form-control rounded-pill shadow-none" [(ngModel)]="editForm.address">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small fw-bold">Pays</label>
+        <input type="text" class="form-control rounded-pill shadow-none" [(ngModel)]="editForm.country">
+      </div>
+      <div class="col-md-12">
+        <label class="form-label small fw-bold">Langue</label>
+        <select class="form-select rounded-pill shadow-none" [(ngModel)]="editForm.language">
+          <option value="Français">Français</option>
+          <option value="Anglais">Anglais</option>
+          <option value="Arabe">Arabe</option>
+        </select>
+      </div>
+    </div>
+    <div *ngIf="editError" class="text-danger small fw-bold mt-3"><span class="ion-ios-alert me-1"></span>{{ editError }}</div>
+    <div class="d-flex gap-2 mt-5">
+      <button class="btn btn-light rounded-pill flex-grow-1" (click)="showEditModal = false">Annuler</button>
+      <button class="btn btn-primary rounded-pill flex-grow-1 fw-bold shadow-sm" (click)="saveEdit()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Password Modal -->
+<div class="modal-overlay animate__animated animate__fadeIn" *ngIf="showPasswordModal" (click)="showPasswordModal = false">
+  <div class="modal-content-wrapper bg-white shadow-lg p-4" style="max-width: 450px; z-index: 10001;" (click)="$event.stopPropagation()">
+    <h5 class="fw-bold text-dark border-bottom pb-3 mb-4">Changer le mot de passe</h5>
+    <div class="mb-3">
+      <label class="form-label small fw-bold">Ancien mot de passe</label>
+      <input type="password" class="form-control rounded-pill shadow-none" [(ngModel)]="passwordForm.old">
+    </div>
+    <div class="mb-3">
+      <label class="form-label small fw-bold">Nouveau mot de passe</label>
+      <input type="password" class="form-control rounded-pill shadow-none" [(ngModel)]="passwordForm.new">
+    </div>
+    <div class="mb-3">
+      <label class="form-label small fw-bold">Confirmer le nouveau mot de passe</label>
+      <input type="password" class="form-control rounded-pill shadow-none" [(ngModel)]="passwordForm.confirm" [class.is-invalid]="passwordError">
+      <div class="invalid-feedback fw-bold small" *ngIf="passwordError">{{ passwordError }}</div>
+    </div>
+    <div class="d-flex gap-2 mt-5">
+      <button class="btn btn-light rounded-pill flex-grow-1" (click)="showPasswordModal = false">Annuler</button>
+      <button class="btn btn-dark rounded-pill flex-grow-1 fw-bold shadow-sm" (click)="savePassword()">Mettre à jour</button>
+    </div>
+  </div>
+</div>
+
+<!-- Activity Modal -->
+<div class="modal-overlay animate__animated animate__fadeIn" *ngIf="showActivityModal" (click)="closeActivityDetails()">
+  <div class="modal-content-wrapper bg-white shadow-lg p-4" style="max-width: 500px; z-index: 10002;" (click)="$event.stopPropagation()">
+    <h5 class="fw-bold text-dark border-bottom pb-3 mb-4">Détails de l'activité</h5>
+    <div *ngIf="selectedActivity">
+       <div class="row g-3 mb-4">
+          <div class="col-12">
+             <span class="tiny text-muted text-uppercase d-block mb-1">ID Action</span>
+             <span class="fw-bold small">{{ selectedActivity.id }}</span>
+          </div>
+          <div class="col-12">
+             <span class="tiny text-muted text-uppercase d-block mb-1">Action</span>
+             <h6 class="fw-bold text-dark mb-0">{{ selectedActivity.action }}</h6>
+          </div>
+          <div class="col-6">
+             <span class="tiny text-muted text-uppercase d-block mb-1">Module</span>
+             <span class="badge bg-light text-primary border px-3 py-2 small">{{ selectedActivity.module }}</span>
+          </div>
+          <div class="col-6">
+             <span class="tiny text-muted text-uppercase d-block mb-1">Statut</span>
+             <span class="badge rounded-pill px-3 py-2 small" [ngClass]="selectedActivity.status === 'Succès' ? 'bg-success text-white' : 'bg-info text-white'">{{ selectedActivity.status }}</span>
+          </div>
+          <div class="col-12 border-top pt-3 mt-3">
+             <span class="tiny text-muted text-uppercase d-block mb-2">Description</span>
+             <p class="small text-dark mb-0">{{ selectedActivity.description }}</p>
+          </div>
+          <div class="col-6 mt-4">
+             <span class="tiny text-muted text-uppercase d-block mb-1">Administrateur</span>
+             <span class="fw-bold small">{{ selectedActivity.adminName }}</span>
+          </div>
+          <div class="col-6 mt-4">
+             <span class="tiny text-muted text-uppercase d-block mb-1">Date & Heure</span>
+             <span class="fw-bold small text-muted">{{ selectedActivity.createdAt }}</span>
+          </div>
+       </div>
+    </div>
+    <button class="btn btn-primary rounded-pill w-100 fw-bold shadow-sm mt-3" (click)="closeActivityDetails()">Fermer</button>
+  </div>
+</div>

@@ -1,0 +1,29 @@
+<aside class="sidebar shadow-sm">
+  <div class="sidebar-brand">
+    <app-logo [roleBadge]="activeRoleLabel"></app-logo>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section" *ngFor="let section of menuSections">
+      <p class="section-title">{{ section.title }}</p>
+      <a *ngFor="let item of section.items" 
+         [routerLink]="item.route" 
+         routerLinkActive="active" 
+         class="nav-item">
+        <span [class]="item.icon + ' icon'"></span>
+        <span class="label">{{ item.label }}</span>
+        <span *ngIf="item.badge" class="badge" [ngClass]="item.badgeClass || 'badge-primary'">
+          {{ item.badge }}
+        </span>
+      </a>
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <button class="btn-outline-danger w-100" (click)="logout()">
+      <span class="ion-ios-log-out me-2"></span>
+      <span>Déconnexion</span>
+    </button>
+  </div>
+</aside>
+
